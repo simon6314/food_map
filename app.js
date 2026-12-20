@@ -734,7 +734,7 @@ function populateLocationDropdown() {
     activeRecords.forEach(r => uniqueLocs.add(r.location));
     
     // Add default common ones just in case
-    ["竹南家", "頭份", "新竹", "新竹家", "高雄", "台南", "台北", "日本", "台中", "大溪家"].forEach(l => uniqueLocs.add(l));
+    ["竹南家", "頭份", "新竹", "新竹家", "高雄", "台南", "台北", "日本", "台中", "大溪家", "高雄家"].forEach(l => uniqueLocs.add(l));
     
     Array.from(uniqueLocs).sort().forEach(loc => {
         const option = document.createElement('option');

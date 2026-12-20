@@ -28,12 +28,14 @@ function getHomeCoordinates(location) {
     let homeKey = "竹南家";
     if (location.includes("新竹")) homeKey = "新竹家";
     else if (location.includes("大溪")) homeKey = "大溪家";
+    else if (location.includes("高雄")) homeKey = "高雄家";
     else if (location.includes("三峽") || location.includes("阿嬤") || location.includes("阿罵")) homeKey = "精靈阿嬤家";
     
     const homes = {
         "竹南家": { lat: 24.0, lng: 121.0, address: "竹南家 (已移除)", type: "home" },
         "新竹家": { lat: 24.0, lng: 121.0, address: "新竹家 (已移除)", type: "home" },
         "大溪家": { lat: 24.0, lng: 121.0, address: "大溪家 (已移除)", type: "home" },
+        "高雄家": { lat: 22.0, lng: 120.0, address: "高雄家 (已移除)", type: "home" },
         "精靈阿嬤家": { lat: 24.0, lng: 121.0, address: "精靈阿嬤家 (已移除)", type: "home" }
     };
     return homes[homeKey];
