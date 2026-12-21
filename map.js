@@ -22,11 +22,27 @@ const MAP_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright
  * If the location contains "家" (or is 租屋處), it maps to a specific home or defaults to "竹南租屋處".
  * Returns null if the location does not contain "家".
  */
-// 舊紀錄寫「竹南家」的，一律顯示成「竹南租屋處」
-const LOCATION_RENAMES = { "竹南家": "竹南租屋處" };
-function normalizeLocation(loc) {
+// 2027/5/1 起搬進新家「竹南家」；在那之前寫「竹南家」的紀錄，指的是租屋處
+const ZHUNAN_MOVE_YMD = 20270501;
+function recordYmd(date) {
+    const p = String(date || "").match(/\d+/g);
+    if (!p || p.length < 3) return null;
+    let y = +p[0];
+    if (y < 100) y += 2000;          // 26/12/20 → 2026
+    else if (y < 1911 + 200 && y < 1000) y += 1911;   // 民國年
+    return y * 10000 + (+p[1]) * 100 + (+p[2]);
+}
+function todayYmd() {
+    const t = new Date();
+    return t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate();
+}
+function normalizeLocation(loc, date) {
     const s = String(loc || "").trim();
-    return LOCATION_RENAMES[s] || s;
+    if (s === "竹南家") {
+        const ymd = recordYmd(date) || todayYmd();
+        if (ymd < ZHUNAN_MOVE_YMD) return "竹南租屋處";
+    }
+    return s;
 }
 // 地點含「家」或是「租屋處」都算在家吃
 function isHomeLocation(loc) {
@@ -36,14 +52,19 @@ function isHomeLocation(loc) {
 function getHomeCoordinates(location) {
     if (!isHomeLocation(location)) return null;
     
-    let homeKey = "竹南租屋處";
-    if (location.includes("新竹")) homeKey = "新竹家";
+    // 沒寫哪個家的（例如只寫「家」）：搬家前算租屋處，搬家後算竹南家
+    let homeKey = todayYmd() < ZHUNAN_MOVE_YMD ? "竹南租屋處" : "竹南家";
+    if (location.includes("租屋")) homeKey = "竹南租屋處";
+    else if (location.includes("竹南")) homeKey = "竹南家";
+    else if (location.includes("新竹")) homeKey = "新竹家";
     else if (location.includes("大溪")) homeKey = "大溪家";
     else if (location.includes("高雄")) homeKey = "高雄家";
     else if (location.includes("三峽") || location.includes("阿嬤") || location.includes("阿罵")) homeKey = "精靈阿嬤家";
     
     const homes = {
         "竹南租屋處": { lat: 24.0, lng: 121.0, address: "竹南租屋處 (已移除)", type: "home" },
+        // 座標是大概位置，拿到精確座標再換
+        "竹南家": { lat: 24.0, lng: 121.0, address: "竹南家 (已移除)", type: "home" },
         "新竹家": { lat: 24.0, lng: 121.0, address: "新竹家 (已移除)", type: "home" },
         "大溪家": { lat: 24.0, lng: 121.0, address: "大溪家 (已移除)", type: "home" },
         "高雄家": { lat: 22.0, lng: 120.0, address: "高雄家 (已移除)", type: "home" },

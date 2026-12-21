@@ -251,10 +251,10 @@ function parseCSV(text) {
  */
 function mergeRecords() {
     activeRecords = [];
-    // 地點改名（例：竹南家 → 竹南租屋處），舊紀錄和本機修改都一起換
-    baseRecords.forEach(r => { if (r) r.location = normalizeLocation(r.location); });
-    Object.values(localOverrides.edited || {}).forEach(r => { if (r && r.location) r.location = normalizeLocation(r.location); });
-    (localOverrides.added || []).forEach(r => { if (r) r.location = normalizeLocation(r.location); });
+    // 2027/5 搬家前寫「竹南家」的紀錄顯示成「竹南租屋處」，搬家後的「竹南家」是新家
+    baseRecords.forEach(r => { if (r) r.location = normalizeLocation(r.location, r.date); });
+    Object.values(localOverrides.edited || {}).forEach(r => { if (r && r.location) r.location = normalizeLocation(r.location, r.date); });
+    (localOverrides.added || []).forEach(r => { if (r) r.location = normalizeLocation(r.location, r.date); });
     
     // 1. Process base records (applying edits and deletions)
     baseRecords.forEach((rec, idx) => {
@@ -738,7 +738,7 @@ function populateLocationDropdown() {
     activeRecords.forEach(r => uniqueLocs.add(r.location));
     
     // Add default common ones just in case
-    ["竹南租屋處", "頭份", "新竹", "新竹家", "高雄", "台南", "台北", "日本", "台中", "大溪家", "高雄家"].forEach(l => uniqueLocs.add(l));
+    [todayYmd() < ZHUNAN_MOVE_YMD ? "竹南租屋處" : "竹南家", "頭份", "新竹", "新竹家", "高雄", "台南", "台北", "日本", "台中", "大溪家", "高雄家"].forEach(l => uniqueLocs.add(l));
     
     Array.from(uniqueLocs).sort().forEach(loc => {
         const option = document.createElement('option');

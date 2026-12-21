@@ -188,7 +188,14 @@
   function norm(r) {
     return {
       date: String(r.date ?? r['時間'] ?? '').trim(),
-      location: (s => s === '竹南家' ? '竹南租屋處' : s)(String(r.location ?? r['地點'] ?? '').trim()),
+      location: (s => {
+        // 2027/5/1 搬家前的「竹南家」是租屋處
+        if (s !== '竹南家') return s;
+        const p = String(r.date ?? r['時間'] ?? '').match(/\d+/g);
+        let y = p ? +p[0] : 9999; if (y < 100) y += 2000; else if (y < 1000) y += 1911;
+        const ymd = p && p.length >= 3 ? y * 10000 + (+p[1]) * 100 + (+p[2]) : 0;
+        return ymd && ymd < 20270501 ? '竹南租屋處' : s;
+      })(String(r.location ?? r['地點'] ?? '').trim()),
       food: String(r.food ?? r['餐廳/美食'] ?? '').trim()
     };
   }
