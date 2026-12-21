@@ -63,7 +63,6 @@ function getHomeCoordinates(location) {
     
     const homes = {
         "竹南租屋處": { lat: 24.0, lng: 121.0, address: "竹南租屋處 (已移除)", type: "home" },
-        // 座標是大概位置，拿到精確座標再換
         "竹南家": { lat: 24.0, lng: 121.0, address: "竹南家 (已移除)", type: "home" },
         "新竹家": { lat: 24.0, lng: 121.0, address: "新竹家 (已移除)", type: "home" },
         "大溪家": { lat: 24.0, lng: 121.0, address: "大溪家 (已移除)", type: "home" },
