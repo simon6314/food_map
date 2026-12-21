@@ -3,6 +3,33 @@
    Manages CSV data parsing, state overrides, search, UI rendering, and CRUD operations.
    ========================================================================== */
 
+// ── localStorage 滿了的保護（simon6314.github.io 所有網頁共用約 5MB）──
+// 存不進去時，先清掉各網頁「可以重抓的快取」（天氣預報、帳本月份、股價、火車時刻…）再試一次；
+// 還是不行就跳過這筆，不讓整個網頁出錯。設定、密碼、自選清單這些不會被清。
+(function guardLocalStorage() {
+  try {
+    if (Storage.prototype.__guarded) return;
+    const origSet = Storage.prototype.setItem;
+    const CACHE = [/^cwa_(?!api_key$|added_regions$|last_location$|data_mode$)/, /^pl_m2:/, /^shareExpense\.month\.v1:/,
+      /^shareExpense\.annualCache\.v1$/, /^twse_day_/, /^div_cache_/, /^train_tt_/];
+    Storage.prototype.setItem = function (key, value) {
+      try { return origSet.call(this, key, value); } catch (err) {
+        if (this !== window.localStorage) throw err;
+        const victims = [];
+        for (let i = 0; i < this.length; i++) {
+          const k = this.key(i);
+          if (k && k !== key && CACHE.some(re => re.test(k))) victims.push(k);
+        }
+        victims.forEach(k => this.removeItem(k));
+        try { return origSet.call(this, key, value); } catch (err2) {
+          console.warn('[localStorage] 空間不足，這筆先不存：', key);
+        }
+      }
+    };
+    Storage.prototype.__guarded = true;
+  } catch (e) { /* 沒有 Storage 就算了 */ }
+})();
+
 // Safe LocalStorage Fallback for Incognito / file:// protocol
 let localStorageInstance = null;
 try {
