@@ -188,7 +188,7 @@
   function norm(r) {
     return {
       date: String(r.date ?? r['時間'] ?? '').trim(),
-      location: String(r.location ?? r['地點'] ?? '').trim(),
+      location: (s => s === '竹南家' ? '竹南租屋處' : s)(String(r.location ?? r['地點'] ?? '').trim()),
       food: String(r.food ?? r['餐廳/美食'] ?? '').trim()
     };
   }
@@ -228,7 +228,7 @@
     const recs = allRecords.filter(r => yearOf(r.date) === year);
 
     // 在家 vs 外食 (same rule as the main page: location containing 家 = home)
-    const home = recs.filter(r => r.location.includes('家')).length;
+    const home = recs.filter(r => r.location.includes('家') || r.location.includes('租屋')).length;
     const out = recs.length - home;
 
     // 地區統計
@@ -293,7 +293,7 @@
 
       <div class="card">
         <h2>在家 vs 外食</h2>
-        <p class="hint">地點含「家」的算在家吃</p>
+        <p class="hint">地點含「家」或租屋處的算在家吃</p>
         <div class="split-bar">
           <span style="width:${homePct}%;background:var(--home)"></span>
           <span style="width:${outPct}%;background:var(--out)"></span>

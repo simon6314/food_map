@@ -251,6 +251,10 @@ function parseCSV(text) {
  */
 function mergeRecords() {
     activeRecords = [];
+    // 地點改名（例：竹南家 → 竹南租屋處），舊紀錄和本機修改都一起換
+    baseRecords.forEach(r => { if (r) r.location = normalizeLocation(r.location); });
+    Object.values(localOverrides.edited || {}).forEach(r => { if (r && r.location) r.location = normalizeLocation(r.location); });
+    (localOverrides.added || []).forEach(r => { if (r) r.location = normalizeLocation(r.location); });
     
     // 1. Process base records (applying edits and deletions)
     baseRecords.forEach((rec, idx) => {
@@ -405,7 +409,7 @@ function renderStats(records) {
     const uniqueLocs = new Set();
     targetRecords.forEach(r => {
         // Clean up location name (e.g. "竹南家" and "竹南" can be grouped, or keep them exact)
-        const cleanLoc = r.location.replace("家", "").trim();
+        const cleanLoc = r.location.replace("家", "").replace("租屋處", "").trim();
         if (cleanLoc) uniqueLocs.add(cleanLoc);
     });
     
@@ -445,7 +449,7 @@ function renderCardsList(records) {
     records.forEach(rec => {
         const key = `${rec.location}|${rec.food}`;
         const coord = coordsDb[key];
-        const isHome = rec.location.includes("家");
+        const isHome = isHomeLocation(rec.location);
         const homeClass = isHome ? 'home-tag' : '';
         const homeIcon = isHome ? '<i data-lucide="home" style="width:0.85rem;height:0.85rem;"></i>' : '<i data-lucide="map-pin" style="width:0.85rem;height:0.85rem;"></i>';
         
@@ -734,7 +738,7 @@ function populateLocationDropdown() {
     activeRecords.forEach(r => uniqueLocs.add(r.location));
     
     // Add default common ones just in case
-    ["竹南家", "頭份", "新竹", "新竹家", "高雄", "台南", "台北", "日本", "台中", "大溪家", "高雄家"].forEach(l => uniqueLocs.add(l));
+    ["竹南租屋處", "頭份", "新竹", "新竹家", "高雄", "台南", "台北", "日本", "台中", "大溪家", "高雄家"].forEach(l => uniqueLocs.add(l));
     
     Array.from(uniqueLocs).sort().forEach(loc => {
         const option = document.createElement('option');
@@ -1137,7 +1141,7 @@ function setupEventListeners() {
             
             // Exclude fuzzy "家" suffix from location name to improve search accuracy
             let cleanLoc = locVal;
-            if (cleanLoc.includes("家")) {
+            if (isHomeLocation(cleanLoc)) {
                 const homeCoords = getHomeCoordinates(cleanLoc);
                 if (homeCoords) {
                     document.getElementById('form-coords').value = `${homeCoords.lat.toFixed(6)}, ${homeCoords.lng.toFixed(6)}`;
@@ -1662,7 +1666,7 @@ function updateStatsDetails() {
         
         sortedLocs.forEach(loc => {
             const count = locCounts[loc];
-            const isHome = loc.includes("家");
+            const isHome = isHomeLocation(loc);
             const isFilterActive = searchQuery === loc;
             const homeClass = isHome ? 'home-tag' : '';
             const iconName = isHome ? 'home' : 'map-pin';
@@ -1860,7 +1864,7 @@ async function autoFixCoordsAddresses() {
     for (const key in overrides) {
         const item = overrides[key];
         const locationName = key.split('|')[0];
-        const isHome = locationName.includes("家");
+        const isHome = isHomeLocation(locationName);
         const homeCoords = getHomeCoordinates(locationName);
         
         // Check if address needs fixing (if it contains "手動" or is generic/missing)

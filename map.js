@@ -19,20 +19,31 @@ const MAP_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright
 
 /**
  * Get calibrated coordinates for home locations.
- * If the location contains "家", it maps to a specific home or defaults to "竹南家".
+ * If the location contains "家" (or is 租屋處), it maps to a specific home or defaults to "竹南租屋處".
  * Returns null if the location does not contain "家".
  */
+// 舊紀錄寫「竹南家」的，一律顯示成「竹南租屋處」
+const LOCATION_RENAMES = { "竹南家": "竹南租屋處" };
+function normalizeLocation(loc) {
+    const s = String(loc || "").trim();
+    return LOCATION_RENAMES[s] || s;
+}
+// 地點含「家」或是「租屋處」都算在家吃
+function isHomeLocation(loc) {
+    return !!loc && (loc.includes("家") || loc.includes("租屋"));
+}
+
 function getHomeCoordinates(location) {
-    if (!location || !location.includes("家")) return null;
+    if (!isHomeLocation(location)) return null;
     
-    let homeKey = "竹南家";
+    let homeKey = "竹南租屋處";
     if (location.includes("新竹")) homeKey = "新竹家";
     else if (location.includes("大溪")) homeKey = "大溪家";
     else if (location.includes("高雄")) homeKey = "高雄家";
     else if (location.includes("三峽") || location.includes("阿嬤") || location.includes("阿罵")) homeKey = "精靈阿嬤家";
     
     const homes = {
-        "竹南家": { lat: 24.0, lng: 121.0, address: "竹南家 (已移除)", type: "home" },
+        "竹南租屋處": { lat: 24.0, lng: 121.0, address: "竹南租屋處 (已移除)", type: "home" },
         "新竹家": { lat: 24.0, lng: 121.0, address: "新竹家 (已移除)", type: "home" },
         "大溪家": { lat: 24.0, lng: 121.0, address: "大溪家 (已移除)", type: "home" },
         "高雄家": { lat: 22.0, lng: 120.0, address: "高雄家 (已移除)", type: "home" },
@@ -547,7 +558,7 @@ function formatAddressUniform(location, lat, lng, rawAddress = "") {
     if (!location) return "";
     
     // 1. If it's a home location
-    if (location.includes("家")) {
+    if (isHomeLocation(location)) {
         const homeCoords = getHomeCoordinates(location);
         return homeCoords ? homeCoords.address : location;
     }
@@ -674,10 +685,10 @@ function updateMapTrail(records, coordsDb, animatePath = true) {
         let address = "";
         let type = "restaurant";
         
-        const isHomeLocation = rec.location.includes("家");
+        const isHomeLoc = isHomeLocation(rec.location);
         const homeCoords = getHomeCoordinates(rec.location);
         
-        if (isHomeLocation && homeCoords) {
+        if (isHomeLoc && homeCoords) {
             lat = homeCoords.lat;
             lng = homeCoords.lng;
             address = homeCoords.address + (rec.food ? ` (${rec.food})` : "");
@@ -860,7 +871,7 @@ function highlightMapMarker(recordIndex, isHighlighted = true) {
     const key = Object.keys(mapMarkers).find(k => mapMarkers[k] === marker);
     // Find key in database to get the type
     // Fallback is default restaurant
-    const type = marker.options.title.includes("家") ? "home" : "restaurant";
+    const type = isHomeLocation(marker.options.title) ? "home" : "restaurant";
     const frequency = marker.recordFrequency || 1;
     const isChampion = marker.isChampionLocation || false;
     
