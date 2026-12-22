@@ -61,15 +61,8 @@ function getHomeCoordinates(location) {
     else if (location.includes("高雄")) homeKey = "高雄家";
     else if (location.includes("三峽") || location.includes("阿嬤") || location.includes("阿罵")) homeKey = "精靈阿嬤家";
     
-    const homes = {
-        "竹南租屋處": { lat: 24.0, lng: 121.0, address: "竹南租屋處 (已移除)", type: "home" },
-        "竹南家": { lat: 24.0, lng: 121.0, address: "竹南家 (已移除)", type: "home" },
-        "新竹家": { lat: 24.0, lng: 121.0, address: "新竹家 (已移除)", type: "home" },
-        "大溪家": { lat: 24.0, lng: 121.0, address: "大溪家 (已移除)", type: "home" },
-        "高雄家": { lat: 22.0, lng: 120.0, address: "高雄家 (已移除)", type: "home" },
-        "精靈阿嬤家": { lat: 24.0, lng: 121.0, address: "精靈阿嬤家 (已移除)", type: "home" }
-    };
-    return homes[homeKey];
+    // 地址和座標加密放在 homes.js，沒解鎖就回傳 null（家不會標在地圖上）
+    return (HOMES && HOMES[homeKey]) || null;
 }
 
 
@@ -713,6 +706,8 @@ function updateMapTrail(records, coordsDb, animatePath = true) {
             lng = homeCoords.lng;
             address = homeCoords.address + (rec.food ? ` (${rec.food})` : "");
             type = "home";
+        } else if (isHomeLoc) {
+            // 還沒解鎖：不標位置
         } else if (rec.lat && rec.lng) {
             lat = parseFloat(rec.lat);
             lng = parseFloat(rec.lng);

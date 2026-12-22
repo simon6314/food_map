@@ -82,7 +82,7 @@ const STORAGE_COORDS_OVERRIDES_KEY = 'food_map_coords_overrides';
 
 // Default CSV path (pointing directly to your live Google Sheet)
 const DEFAULT_CSV_PATH = 'https://docs.google.com/spreadsheets/d/1Kxl_tLb3vDVVk4AAAW4n7qm_OWE5d9YCU6AMttpnAvQ/export?format=csv';
-const DEFAULT_COORDS_PATH = 'coords_db.json';
+const DEFAULT_COORDS_PATH = 'coords_db.json?v=2';
 
 // Hardcoded Google Apps Script Web App API URL (for phone-to-sheet sync)
 // 請在此填入您的 Google Apps Script 網頁應用程式網址，格式為：https://script.google.com/macros/s/xxxx/exec
@@ -96,6 +96,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.body.className = savedTheme + '-mode';
     initMap(savedTheme);
     
+    // 家的位置（加密，解鎖過的裝置才讀得到）
+    await initHomes();
+    
     // 2. Load Coordinates Database
     await loadCoordsDb();
     
@@ -104,6 +107,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     // 4. Setup Event Listeners
     setupEventListeners();
+    setupHomeLock();
     
     // 5. Initialize Lucide Icons
     if (typeof lucide !== 'undefined') {
@@ -505,6 +509,8 @@ function renderCardsList(records) {
             lat = homeCoords.lat;
             lng = homeCoords.lng;
             address = homeCoords.address;
+        } else if (isHome) {
+            // 還沒解鎖：不顯示位置
         } else if (rec.lat && rec.lng) {
             lat = parseFloat(rec.lat);
             lng = parseFloat(rec.lng);
@@ -722,6 +728,8 @@ window.openEditModal = function(recordIndex) {
             const homeCoords = getHomeCoordinates(rec.location);
             if (homeCoords) {
                 document.getElementById('form-coords').value = `${homeCoords.lat.toFixed(6)}, ${homeCoords.lng.toFixed(6)}`;
+            } else if (isHomeLocation(rec.location)) {
+                document.getElementById('form-coords').value = '';
             } else if (rec.lat && rec.lng) {
                 document.getElementById('form-coords').value = `${parseFloat(rec.lat).toFixed(6)}, ${parseFloat(rec.lng).toFixed(6)}`;
             } else {
@@ -875,12 +883,10 @@ function setupEventListeners() {
         const coordsInput = document.getElementById('form-coords').value.trim();
         const key = `${newRec.location}|${newRec.food}`;
         
-        const homeCoords = getHomeCoordinates(newRec.location);
-        if (homeCoords) {
-            // Force calibrated home coordinates
-            newRec.lat = homeCoords.lat;
-            newRec.lng = homeCoords.lng;
-            coordsDb[key] = homeCoords;
+        if (isHomeLocation(newRec.location)) {
+            // 試算表是公開的，家的座標不寫進去；地圖會用解鎖後的位置
+            newRec.lat = "";
+            newRec.lng = "";
                 } else if (coordsInput) {
             const coordParts = coordsInput.split(/[，,]/);
             if (coordParts.length === 2) {
@@ -1175,7 +1181,8 @@ function setupEventListeners() {
                     alert(`🎉 溫馨的家定位成功！\n\n對應名稱：${cleanLoc}\n經緯度：${homeCoords.lat.toFixed(6)}, ${homeCoords.lng.toFixed(6)}`);
                     return;
                 }
-                cleanLoc = cleanLoc.replace("家", "").trim();
+                alert("🔒 家的位置還沒解鎖。\n\n直接儲存就可以，不用填經緯度；要在地圖上看到家，請按上方的鎖頭輸入密碼。");
+                return;
             }
             
             // B. Check custom landmarks database (for places not in OpenStreetMap like 桐遊柿界)
@@ -1455,10 +1462,8 @@ function generateExportCSVText() {
         let lat = '';
         let lng = '';
         
-        const homeCoords = getHomeCoordinates(rec.location);
-        if (homeCoords) {
-            lat = homeCoords.lat;
-            lng = homeCoords.lng;
+        if (isHomeLocation(rec.location)) {
+            // 匯出的檔案常會貼回公開試算表，家的座標留空
         } else if (rec.lat && rec.lng) {
             lat = rec.lat;
             lng = rec.lng;
@@ -1490,11 +1495,7 @@ function saveNewCoordsIfMissing(loc, food) {
     if (coordsDb[key]) return; // already exists
     
     // If it's a cozy home location
-    const homeCoords = getHomeCoordinates(loc);
-    if (homeCoords) {
-        coordsDb[key] = homeCoords;
-        return;
-    }
+    if (isHomeLocation(loc)) return;
 
     
     // Otherwise fallback to city center coordinates
@@ -1895,6 +1896,7 @@ async function autoFixCoordsAddresses() {
         const homeCoords = getHomeCoordinates(locationName);
         
         // Check if address needs fixing (if it contains "手動" or is generic/missing)
+        if (isHome && !homeCoords) continue;   // 家還沒解鎖，不拿去線上查地址
         const needsFix = !item.address || 
                           item.address === "手動校正位置" || 
                           item.address === "手動定位" || 

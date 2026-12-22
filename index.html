@@ -64,6 +64,7 @@
                     </div>
                     <div class="theme-toggle-area">
                         <a class="btn-theme-toggle" href="review.html" title="年度回顧"><i data-lucide="bar-chart-3"></i></a>
+                        <button id="btn-home-lock" class="btn-theme-toggle" title="輸入密碼顯示家的位置"><i data-lucide="lock"></i></button>
                         <button id="btn-theme-toggle" class="btn-theme-toggle" title="切換深淺色模式">
                             <i data-lucide="moon" class="icon-dark"></i>
                             <i data-lucide="sun" class="icon-light"></i>
@@ -218,6 +219,21 @@
     </div>
 
     <!-- ==================== DIALOG 2: SYNC / EXPORT MODAL ==================== -->
+    <div id="modal-home-lock" class="modal-overlay">
+        <div class="modal-card-container">
+            <div class="modal-header"><h3>🔒 顯示家的位置</h3></div>
+            <form id="form-home-lock" style="padding:1.25rem;display:grid;gap:0.75rem;">
+                <label for="home-lock-input">輸入密碼，地圖才會標出家的位置。這台裝置輸入一次就會記住。</label>
+                <input type="text" id="home-lock-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="密碼" style="width:100%;font-size:16px;padding:0.7rem 0.9rem;border-radius:10px;border:1px solid rgba(128,128,128,0.4);background:transparent;color:inherit;">
+                <div id="home-lock-msg" role="status" style="min-height:1.2em;font-size:0.85rem;color:var(--primary);"></div>
+                <div style="display:flex;gap:0.6rem;justify-content:flex-end;">
+                    <button type="button" id="btn-home-lock-skip" class="btn btn-secondary">先不用</button>
+                    <button type="submit" id="btn-home-lock-ok" class="btn btn-primary">解鎖</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div id="modal-sync" class="modal-overlay">
         <div class="modal-card-container width-wide">
             <div class="modal-header">
@@ -289,7 +305,8 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     
     <!-- Custom Web App Logic Scripts -->
-    <script src="map.js?v=3.13"></script>
-    <script src="app.js?v=3.13"></script>
+    <script src="homes.js?v=1"></script>
+    <script src="map.js?v=3.14"></script>
+    <script src="app.js?v=3.14"></script>
 </body>
 </html>
