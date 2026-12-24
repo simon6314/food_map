@@ -308,5 +308,15 @@
     <script src="homes.js?v=1"></script>
     <script src="map.js?v=3.14"></script>
     <script src="app.js?v=3.14"></script>
+    <script src="back.js?v=20261224a"></script>
+    <script>
+BackNav.init([
+      ['.content-panel.sheet-expanded', () => { const c = document.querySelector('.content-panel').classList; c.remove('sheet-expanded'); c.add('sheet-collapsed'); }],
+      ['#stats-details-container:not(.hidden)', () => closeStatsDetails()],
+      ['#modal-sync.active', '#btn-close-sync-modal'],
+      ['#modal-card.active', '#btn-close-card-modal'],
+      ['#modal-home-lock.active', '#btn-home-lock-skip'],
+    ]);
+    </script>
 </body>
 </html>
